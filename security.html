@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CDP38 security</title>
+<meta name="claude:search" content="Security design note for CDP38, a Windows diagnostics and tuning app for the Range Rover P38. It lists what the app protects, the threats considered, the controls in place, a DNS rebinding issue found and fixed, and known limits. White page with a deep slate header and orange accents, like a product security whitepaper.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,500;112,800&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#10181a,#e9eef0);--mute:light-dark(#55625f,#9aa8a6);--band:#12343b;--bandink:#eef4f4;--acc:#ff5a1f;--line:light-dark(#dfe5e4,#24302f);--soft:light-dark(#f2f5f4,#141d1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;font-stretch:112%;font-weight:800;line-height:1.1;margin:0}
+h2{font-size:clamp(24px,3.2vw,32px);margin:0 0 14px}h3{font-size:18px;font-weight:500;margin:22px 0 6px}
+.w{max-width:900px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+p,li{max-width:70ch}a{color:inherit}.mute{color:var(--mute)}
+code{font-size:14px;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:var(--bandink);padding:22px 0 48px}
+header a.back{text-decoration:none;opacity:.85;font-size:15px}
+header h1{font-size:clamp(32px,5vw,48px);margin:36px 0 14px}
+header p{opacity:.9;font-size:18px;margin:0}
+</style>
+<header>
+ <div class="w">
+  <a class="back" href="./">← CDP38</a>
+  <h1>Security design</h1>
+  <p>What CDP38 protects, what it defends against, and where its limits are. Written for users and reviewers. It describes the design and contains no code.</p>
+ </div>
+</header>
+
+<style>
+section{padding:44px 0;border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+.box{background:var(--soft);border-left:4px solid var(--acc);padding:18px 20px;margin-top:18px;border-radius:0 8px 8px 0}
+.box p{margin:6px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}}
+</style>
+
+<section>
+ <div class="w">
+  <h2>What needs protecting</h2>
+  <table class="stack">
+   <thead><tr><th>Asset</th><th>Why it matters</th></tr></thead>
+   <tbody>
+    <tr><td data-l="Asset">The engine ECU's flash</td><td data-l="Why">A bad write can leave the car unable to start. The ECU also holds the immobiliser record and the car's identity.</td></tr>
+    <tr><td data-l="Asset">The running engine</td><td data-l="Why">Live tuning changes fuel and ignition values while the engine runs.</td></tr>
+    <tr><td data-l="Asset">The user's PC</td><td data-l="Why">The app runs a local web server to draw its window.</td></tr>
+    <tr><td data-l="Asset">Licensing</td><td data-l="Why">Paid features are unlocked by a licence file.</td></tr>
+   </tbody>
+  </table>
+ </div>
+</section>
+
+<section>
+ <div class="w">
+  <h2>Who can reach the ECU through the app</h2>
+  <p>The interface is an HTML page in a native window, served by a small web server inside the app. That server is the main attack surface, because other software on the same PC can also talk to it.</p>
+  <h3>Controls</h3>
+  <ul>
+   <li>The server listens on the loopback address only, on a random port chosen at each launch. Nothing on the network can reach it.</li>
+   <li>Every API call must carry a random token generated at launch and embedded in the app's own page. It is sent in a custom header. A web page on another site can't add that header to a request without a CORS preflight, and the server never grants one.</li>
+   <li>Requests not addressed to the loopback address are refused, including the page itself. This closes the DNS rebinding route described below.</li>
+   <li>Writes also need a licence, a matching check of the ECU, and three explicit confirmations in the window.</li>
+  </ul>
+  <div class="box">
+   <p><strong>Found and fixed: DNS rebinding</strong></p>
+   <p>A December 2026 review found that the server checked the token but not the <code>Host</code> header. A malicious website could point its own domain at 127.0.0.1 and find the app's port. The browser would then treat the app's page as same-origin with that site, so it could read the token from the page and call the API with it.</p>
+   <p>The server now refuses any request whose <code>Host</code> is not the loopback address, and a regression test covers it. The fix was made before the first public release.</p>
+  </div>
+ </div>
+</section>
+
+<section>
+ <div class="w">
+  <h2>Writing to the ECU</h2>
+  <p>The goal is that no single mistake, wrong file or dropped connection leaves the car unable to start, or changes its identity.</p>
+  <ul>
+   <li>Only the calibration area is written. The boot loader is never erased, so an interrupted write can always be run again.</li>
+   <li>Before anything is written, the file has to match the connected ECU's part number, software checksum and memory layout. A file for different software is refused.</li>
+   <li>The ECU's own identity area, including the immobiliser record, is always written back with the ECU's own bytes. A tune copied from another car can't change it.</li>
+   <li>The current calibration is read and saved as a backup before every write. After writing, the whole area is read back and compared byte for byte.</li>
+   <li>A write won't start without 12 V on the diagnostic socket, and the window can't be closed while one is running.</li>
+   <li>The licence is checked before a write starts and never during one, so a licence problem can't interrupt a write halfway.</li>
+  </ul>
+ </div>
+</section>
+
+<section>
+ <div class="w">
+  <h2>Live tuning</h2>
+  <ul>
+   <li>Edited maps live in the ECU's RAM, and the engine only uses them during an unlocked diagnostic session. After a key cycle it runs its flashed calibration again, so old edits never come back on their own.</li>
+   <li>Edit limits are enforced by the app's back end, not only in the window. Fuel maps stay between 0.6 and 1.7 times the flashed value, and other maps within 15%.</li>
+   <li>Every change is read back from the ECU, and the view always shows what the ECU is actually using.</li>
+  </ul>
+ </div>
+</section>
+
+<section>
+ <div class="w">
+  <h2>Licences</h2>
+  <ul>
+   <li>Licences are signed with Ed25519 and checked offline. The private key never ships with the app.</li>
+   <li>A licence is tied to one PC. The public key is stored in a masked form and checked against a fingerprint, so swapping in another key makes the app refuse to write.</li>
+   <li>The write path checks the licence at several separate points rather than one switch. Any failure stops it before the ECU is erased.</li>
+  </ul>
+  <p class="mute">Limit: anyone with a disassembler and enough time can patch out a licence check. That would only unlock a paid feature, not weaken the write safety checks above.</p>
+ </div>
+</section>
+
+<section>
+ <div class="w">
+  <h2>Privacy and distribution</h2>
+  <ul>
+   <li>The app makes no network connections. Licences are offline, there is no telemetry, and logs and backups stay in the user's local app data.</li>
+   <li>The Windows build will be code-signed, so users can check it hasn't been altered.</li>
+  </ul>
+ </div>
+</section>
+
+<section style="border:0">
+ <div class="w">
+  <h2>Reporting a problem</h2>
+  <p>If you find a security issue in CDP38, please report it privately through <a href="https://github.com/zak-souid/cdp38/security/advisories/new">GitHub's private vulnerability reporting</a> rather than in a public issue.</p>
+ </div>
+</section>
+
+</body>
+</html>

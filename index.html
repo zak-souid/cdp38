@@ -53,7 +53,7 @@ pre,.scroll{overflow-x:auto}
      <rect x="214" y="0" width="36" height="9"/><rect x="214" y="9" width="9" height="42"/><rect x="241" y="9" width="9" height="42"/><rect x="214" y="25" width="36" height="9"/><rect x="214" y="51" width="36" height="9"/>
     </g>
    </svg>
-   <nav class="scroll"><a href="#testbook">Testbook</a><a href="#live">Live tuning</a><a href="#flash">Flashing</a><a href="#needs">Requirements</a><a href="#licence">Licence</a></nav>
+   <nav class="scroll"><a href="#testbook">Testbook</a><a href="#live">Live tuning</a><a href="#flash">Flashing</a><a href="#needs">Requirements</a><a href="#licence">Licence</a><a href="security.html">Security</a></nav>
   </div>
   <div class="hgrid">
    <div>
@@ -111,6 +111,20 @@ pre,.scroll{overflow-x:auto}
    <div><h3>Testbook</h3><p>Runs the guided procedures from your Land Rover Testbook disc on 64-bit Windows.</p></div>
    <div><h3>Live tuning</h3><p>Change map cells with the engine running. Autotune can adjust the part-load fuel map from the closed-loop correction while you drive.</p></div>
    <div><h3>Flashing</h3><p>Writes the calibration only, after taking a backup, and reads it back to check. The boot loader and immobiliser data are left alone.</p></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.why{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(24px,5vw,64px);align-items:start}
+@media(max-width:820px){.why{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="why" class="alt">
+ <div class="w why">
+  <h2>Why keep a P38 running</h2>
+  <div>
+   <p>A car that already exists has already paid for its materials and manufacturing. Volvo put the production footprint of a petrol XC40, a modern SUV of similar size, at about 14 tonnes of CO2-equivalent before its first kilometre. Keeping a P38 on the road instead of replacing it avoids that, and avoids scrapping a car that still works.</p>
+   <p>It isn't free: a Thor V8 uses more fuel than a new car. But many P38s are retired over electrical faults their owners can't read, now that dealer support and the original T4 interfaces are gone. CDP38 lets an owner find those faults on hardware that still exists, and keep the engine correctly calibrated.</p>
   </div>
  </div>
 </section>
@@ -284,7 +298,7 @@ footer p{max-width:none}
 <footer>
  <div class="w">
   <p>CDP38 is not made, endorsed or supported by Jaguar Land Rover, Bosch or Omitec. Land Rover, Range Rover and Testbook are trademarks of their owners and are used here only to describe compatibility. No Land Rover software or data is included.</p>
-  <p>Writing to an engine ECU can leave the car unable to start and can change its emissions. Check your local rules before modifying a calibration for road use. Use at your own risk.</p>
+  <p>Writing to an engine ECU can leave the car unable to start and can change its emissions. Check your local rules before modifying a calibration for road use. Use at your own risk. <a href="security.html">Security design</a>.</p>
  </div>
 </footer>
 
