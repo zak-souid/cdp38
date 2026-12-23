@@ -70,7 +70,7 @@ th{color:var(--mute);font-weight:600}
    <li>The server listens on the loopback address only, on a random port chosen at each launch. Nothing on the network can reach it.</li>
    <li>Every API call must carry a random token generated at launch and embedded in the app's own page. It is sent in a custom header. A web page on another site can't add that header to a request without a CORS preflight, and the server never grants one.</li>
    <li>Requests not addressed to the loopback address are refused, including the page itself. This closes the DNS rebinding route described below.</li>
-   <li>Writes also need a licence, a matching check of the ECU, and three explicit confirmations in the window.</li>
+   <li>Writes also need a Tuning licence and an ECU whose software matches the file. The confirmations shown before a write protect against mistakes, not against other software, which is why the API itself has to stay closed to everything but the app's own window.</li>
   </ul>
   <div class="box">
    <p><strong>Found and fixed: DNS rebinding</strong></p>
